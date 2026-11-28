@@ -1,0 +1,14 @@
+El logo usa una paleta cálida, suave y artesanal:
+- Crema marfil: fondo principal.
+- Verde salvia: corazón, firuletes y texto.
+- Rosa viejo: flores y pequeños corazones decorativos.
+- Nude / durazno suave: detalles centrales.
+- Beige lino: puntos y acentos sutiles.
+- Blanco: puntadas del corazón.
+Como referencia visual aproximada:
+- Crema: #F7F0E8
+- Verde salvia: #727B58
+- Rosa viejo: #E79AAF
+- Nude: #E8B69F
+- Beige lino: #D8BB8D
+- Blanco: #FFFDF8

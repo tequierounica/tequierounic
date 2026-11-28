@@ -1,0 +1,26 @@
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
+  const toggle=document.querySelector('.nav-toggle'); const nav=document.querySelector('.site-nav');
+  if(toggle&&nav){toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open);});nav.addEventListener('click',e=>{if(e.target.matches('a')){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');}});}
+  const filter=document.querySelector('#product-filter'); const cards=[...document.querySelectorAll('.product-card')]; const count=document.querySelector('#product-count'); const empty=document.querySelector('#empty-state');
+  if(filter){const update=()=>{const value=filter.value;let visible=0;cards.forEach(card=>{const show=value==='all'||card.dataset.category===value;card.hidden=!show;if(show)visible++;});if(count)count.textContent=visible;if(empty)empty.hidden=visible!==0;};filter.addEventListener('change',update);update();}
+  const galleryImages=[...document.querySelectorAll('.product-gallery img')];
+  if(galleryImages.length){
+    const modal=document.createElement('div');
+    modal.className='gallery-modal';
+    modal.hidden=true;
+    modal.innerHTML='<div class="gallery-modal-backdrop" data-gallery-close></div><div class="gallery-dialog" role="dialog" aria-modal="true" aria-labelledby="gallery-title"><button class="gallery-close" type="button" data-gallery-close aria-label="Cerrar galería">×</button><p class="eyebrow">Galería del producto</p><h2 id="gallery-title"></h2><div class="gallery-stage"><button class="gallery-nav gallery-prev" type="button" aria-label="Foto anterior">‹</button><img class="gallery-main" alt=""><button class="gallery-nav gallery-next" type="button" aria-label="Foto siguiente">›</button></div><div class="gallery-thumbs" role="list"></div></div>';
+    document.body.append(modal);
+    const main=modal.querySelector('.gallery-main'); const title=modal.querySelector('#gallery-title'); const thumbs=modal.querySelector('.gallery-thumbs'); const prev=modal.querySelector('.gallery-prev'); const next=modal.querySelector('.gallery-next'); let items=[]; let current=0; let lastFocus=null;
+    const render=()=>{const item=items[current];main.src=item.src;main.alt=item.alt;thumbs.innerHTML=items.map((image,index)=>`<button class="gallery-thumb${index===current?' is-active':''}" type="button" aria-label="Ver foto ${index+1}" aria-current="${index===current?'true':'false'}"><img src="${image.src}" alt=""></button>`).join('');thumbs.querySelectorAll('button').forEach((button,index)=>button.addEventListener('click',()=>{current=index;render()}));prev.hidden=items.length<2;next.hidden=items.length<2;};
+    const open=(image)=>{lastFocus=image;const card=image.closest('.product-card');title.textContent=card?.querySelector('h2')?.textContent||'Producto';const gallery=card?.dataset.gallery?.split('|').filter(Boolean)||[];const sources=[image.src,...gallery].filter((src,index,list)=>list.indexOf(src)===index);items=sources.map(src=>({src,alt:`${title.textContent}, vista de producto`}));current=0;render();modal.hidden=false;document.body.classList.add('modal-open');modal.querySelector('.gallery-close').focus();};
+    const close=()=>{modal.hidden=true;document.body.classList.remove('modal-open');lastFocus?.focus();};
+    galleryImages.forEach(image=>{image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label',`Ampliar fotos de ${image.closest('.product-card')?.querySelector('h2')?.textContent||'este producto'}`);image.addEventListener('click',()=>open(image));image.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open(image);}});});
+    modal.addEventListener('click',event=>{if(event.target.matches('[data-gallery-close]'))close();});
+    prev.addEventListener('click',()=>{current=(current-1+items.length)%items.length;render();});next.addEventListener('click',()=>{current=(current+1)%items.length;render();});
+    document.addEventListener('keydown',event=>{if(modal.hidden)return;if(event.key==='Escape')close();if(event.key==='ArrowLeft'){current=(current-1+items.length)%items.length;render();}if(event.key==='ArrowRight'){current=(current+1)%items.length;render();}});
+  }
+  const form=document.querySelector('#contact-form');
+  if(form){const params=new URLSearchParams(window.location.search);const product=params.get('producto');const message=form.querySelector('#message');if(product&&message)message.value=`Hola, quisiera consultar por: ${product}.\n\n`;
+    form.addEventListener('submit',e=>{e.preventDefault();const status=document.querySelector('#form-status');if(!form.checkValidity()){form.reportValidity();return;}const data=new FormData(form);const subject=`Consulta desde Te Quiero${product?` · ${product}`:''}`;const body=`Nombre: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`;window.location.href=`mailto:tequierounic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;if(status)status.textContent='Abrimos tu aplicación de correo para que revises el mensaje antes de enviarlo.';});}
+});
