@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tequiero-costura.example/sitemap.xml
+Sitemap: https://tequierounic.com.ar/sitemap.xml

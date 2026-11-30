@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('img[src^="images/"]').forEach(img=>{img.src=img.getAttribute('src').replace(/^images\//,'');});
+  document.querySelectorAll('[data-gallery]').forEach(card=>{card.dataset.gallery=card.dataset.gallery.split('|').map(src=>src.replace(/^images\//,'')).join('|');});
   document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
   const toggle=document.querySelector('.nav-toggle'); const nav=document.querySelector('.site-nav');
   if(toggle&&nav){toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open);});nav.addEventListener('click',e=>{if(e.target.matches('a')){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');}});}
@@ -23,4 +25,50 @@ document.addEventListener('DOMContentLoaded',()=>{
   const form=document.querySelector('#contact-form');
   if(form){const params=new URLSearchParams(window.location.search);const product=params.get('producto');const message=form.querySelector('#message');if(product&&message)message.value=`Hola, quisiera consultar por: ${product}.\n\n`;
     form.addEventListener('submit',e=>{e.preventDefault();const status=document.querySelector('#form-status');if(!form.checkValidity()){form.reportValidity();return;}const data=new FormData(form);const subject=`Consulta desde Te Quiero${product?` · ${product}`:''}`;const body=`Nombre: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`;window.location.href=`mailto:tequierounic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;if(status)status.textContent='Abrimos tu aplicación de correo para que revises el mensaje antes de enviarlo.';});}
+
+  const whatsappNumber='5491172518193';
+  const faqItems=[
+    {question:'¿Qué productos hacen?',answer:'Creamos productos textiles hechos a mano, como neceseres, almohadones materos, bolsos, delantales y otros accesorios para disfrutar y regalar.'},
+    {question:'¿Puedo pedir un diseño personalizado?',answer:'Sí. Contanos qué tenés en mente, qué colores preferís y para cuándo lo necesitás. Te respondemos con las opciones disponibles.'},
+    {question:'¿Cómo consulto por un producto?',answer:'Podés escribirnos desde la sección Contacto o tocar el botón de WhatsApp. Te ayudamos a elegir el producto y confirmamos disponibilidad.'},
+    {question:'¿Hacen envíos?',answer:'Coordinamos la entrega o el envío según la zona. Escribinos con tu localidad para indicarte la alternativa disponible.'},
+    {question:'¿Dónde están?',answer:'Te Quiero está en Villa Adelina, San Isidro, Buenos Aires. La atención se coordina previamente por mensaje.'}
+  ];
+  const initSupportWidgets=()=>{
+    if(document.querySelector('.support-widgets'))return;
+    const widgets=document.createElement('div');
+    widgets.className='support-widgets';
+    widgets.innerHTML=`
+      <section class="faq-chat" aria-label="Asistente de preguntas frecuentes" hidden>
+        <div class="faq-chat-header">
+          <div><p class="faq-chat-kicker">Te Quiero responde</p><h2>¿En qué podemos ayudarte?</h2></div>
+          <button class="faq-chat-close" type="button" aria-label="Cerrar asistente">×</button>
+        </div>
+        <p class="faq-chat-intro">Elegí una pregunta y te damos una respuesta rápida.</p>
+        <div class="faq-list" role="list"></div>
+        <div class="faq-answer" aria-live="polite" hidden></div>
+        <a class="faq-contact-link" href="contacto.html">¿Necesitás algo más? Contactanos →</a>
+      </section>
+      <a class="whatsapp-float" href="https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hola Te Quiero, quisiera hacer una consulta.') }" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+        <span class="whatsapp-mark" aria-hidden="true">✆</span><span class="whatsapp-label">WhatsApp</span>
+      </a>
+      <button class="faq-chat-toggle" type="button" aria-expanded="false" aria-controls="faq-chat" aria-label="Abrir preguntas frecuentes">
+        <span class="faq-chat-icon" aria-hidden="true">?</span><span class="faq-chat-toggle-label">Ayuda</span>
+      </button>`;
+    const chat=widgets.querySelector('.faq-chat');
+    chat.id='faq-chat';
+    const toggle=widgets.querySelector('.faq-chat-toggle');
+    const close=widgets.querySelector('.faq-chat-close');
+    const list=widgets.querySelector('.faq-list');
+    const answer=widgets.querySelector('.faq-answer');
+    const contactLink=widgets.querySelector('.faq-contact-link');
+    const setOpen=open=>{chat.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)list.querySelector('button')?.focus();else toggle.focus();};
+    const showQuestion=item=>{list.hidden=true;answer.hidden=false;answer.innerHTML=`<p class="faq-answer-question">${item.question}</p><p>${item.answer}</p><button class="faq-back" type="button">← Ver todas las preguntas</button>`;answer.querySelector('.faq-back').addEventListener('click',()=>{answer.hidden=true;list.hidden=false;list.querySelector('button')?.focus();});};
+    faqItems.forEach(item=>{const button=document.createElement('button');button.type='button';button.className='faq-question';button.textContent=item.question;button.addEventListener('click',()=>showQuestion(item));list.append(button);});
+    toggle.addEventListener('click',()=>setOpen(chat.hidden));close.addEventListener('click',()=>setOpen(false));
+    contactLink.addEventListener('click',()=>setOpen(false));
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!chat.hidden)setOpen(false);});
+    document.body.append(widgets);
+  };
+  initSupportWidgets();
 });
