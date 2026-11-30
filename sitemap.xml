@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tequiero-costura.example/</loc></url>
-  <url><loc>https://tequiero-costura.example/nosotros.html</loc></url>
-  <url><loc>https://tequiero-costura.example/productos.html</loc></url>
-  <url><loc>https://tequiero-costura.example/contacto.html</loc></url>
+  <url><loc>https://tequierounic.com.ar/</loc></url>
+  <url><loc>https://tequierounic.com.ar/nosotros.html</loc></url>
+  <url><loc>https://tequierounic.com.ar/productos.html</loc></url>
+  <url><loc>https://tequierounic.com.ar/contacto.html</loc></url>
+  <url><loc>https://tequierounic.com.ar/politica-privacidad.html</loc></url>
+  <url><loc>https://tequierounic.com.ar/condiciones-servicio.html</loc></url>
 </urlset>
