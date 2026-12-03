@@ -1,4 +1,5 @@
 const humanContactUrl = 'https://t.me/Tequierounic';
+const websiteOrigins = new Set(['https://tequierounic.com.ar', 'https://www.tequierounic.com.ar']);
 
 const menuKeyboard = {
   inline_keyboard: [
@@ -70,6 +71,31 @@ async function notifyOwner(message, env) {
   return true;
 }
 
+async function handleWebsiteContact(request, env) {
+  const origin = request.headers.get('origin');
+  const headers = {
+    'content-type': 'application/json',
+    'access-control-allow-origin': origin && websiteOrigins.has(origin) ? origin : 'https://tequierounic.com.ar',
+    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'POST, OPTIONS'
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { headers });
+  if (request.method !== 'POST') return new Response(JSON.stringify({ ok: false, error: 'Method not allowed' }), { status: 405, headers });
+  if (origin && !websiteOrigins.has(origin)) return new Response(JSON.stringify({ ok: false, error: 'Origin not allowed' }), { status: 403, headers });
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_OWNER_CHAT_ID) {
+    return new Response(JSON.stringify({ ok: false, error: 'Contact destination is not configured' }), { status: 500, headers });
+  }
+  const data = await request.json();
+  const name = String(data.name || 'Sin nombre').trim().slice(0, 80);
+  const text = String(data.message || '').trim().slice(0, 2000);
+  if (!text) return new Response(JSON.stringify({ ok: false, error: 'Message is required' }), { status: 400, headers });
+  await telegram('sendMessage', {
+    chat_id: env.TELEGRAM_OWNER_CHAT_ID,
+    text: `🌐 Nueva consulta desde la página web\n\nNombre: ${name}\n\nMensaje:\n${text}`
+  }, env);
+  return new Response(JSON.stringify({ ok: true }), { headers });
+}
+
 async function handleMessage(message, env) {
   const text = message.text?.trim();
   if (!text) return;
@@ -120,6 +146,8 @@ async function handleCallback(callback, env) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/contact') return handleWebsiteContact(request, env);
     if (request.method === 'GET') return new Response('Te Quiero Unic Telegram Worker online');
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
     if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
