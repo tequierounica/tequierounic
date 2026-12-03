@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(form){const params=new URLSearchParams(window.location.search);const product=params.get('producto');const message=form.querySelector('#message');if(product&&message)message.value=`Hola, quisiera consultar por: ${product}.\n\n`;
     form.addEventListener('submit',e=>{e.preventDefault();const status=document.querySelector('#form-status');if(!form.checkValidity()){form.reportValidity();return;}const data=new FormData(form);const subject=`Consulta desde Te Quiero${product?` · ${product}`:''}`;const body=`Nombre: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`;window.location.href=`mailto:tequierounic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;if(status)status.textContent='Abrimos tu aplicación de correo para que revises el mensaje antes de enviarlo.';});}
 
-  const telegramUrl='https://t.me/TeQuieroUnicBot';
+  const telegramContactUrl='contacto.html#telegram-consulta';
   const webContactUrl='https://tequierounic-telegram.tequierounic.workers.dev/contact';
   const faqItems=[
     {question:'¿Qué productos hacen?',answer:'Creamos productos textiles hechos a mano, como neceseres, almohadones materos, bolsos, delantales y otros accesorios para disfrutar y regalar.'},
@@ -35,29 +35,28 @@ document.addEventListener('DOMContentLoaded',()=>{
     {question:'¿Hacen envíos?',answer:'Coordinamos la entrega o el envío según la zona. Escribinos con tu localidad para indicarte la alternativa disponible.'},
     {question:'¿Dónde están?',answer:'Te Quiero está en Villa Adelina, San Isidro, Buenos Aires. La atención se coordina previamente por mensaje.'}
   ];
+  const initWebContactForm=()=>{
+    const webContactForm=document.querySelector('#web-contact-form');
+    if(!webContactForm)return;
+    const webContactStatus=webContactForm.querySelector('.web-contact-status');
+    webContactForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!webContactForm.checkValidity()){webContactForm.reportValidity();return;}
+      const data=new FormData(webContactForm);
+      if(webContactStatus)webContactStatus.textContent='Enviando tu consulta...';
+      try{
+        const response=await fetch(webContactUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:data.get('name'),phone:data.get('phone'),message:data.get('message'),channel:'telegram',consent:data.get('consent')==='on'})});
+        if(!response.ok)throw new Error('No se pudo enviar');
+        webContactForm.reset();
+        if(webContactStatus)webContactStatus.textContent='¡Listo! Recibimos tu consulta y te responderemos a la brevedad.';
+      }catch(error){if(webContactStatus)webContactStatus.textContent='No pudimos enviar la consulta. Probá nuevamente en un momento.';}
+    });
+  };
   const initSupportWidgets=()=>{
     if(document.querySelector('.support-widgets'))return;
     const widgets=document.createElement('div');
     widgets.className='support-widgets';
     widgets.innerHTML=`
-      <section class="web-contact" aria-label="Enviar consulta por Telegram" hidden>
-        <div class="faq-chat-header">
-          <div><p class="faq-chat-kicker">Te Quiero Unic</p><h2>Escribinos por Telegram</h2></div>
-          <button class="faq-chat-close web-contact-close" type="button" aria-label="Cerrar formulario">×</button>
-        </div>
-        <p class="faq-chat-intro">Escribí tu consulta y la recibiremos directamente en nuestro Telegram.</p>
-        <form class="web-contact-form">
-          <label for="web-contact-name">Nombre <span aria-hidden="true">*</span></label>
-          <input id="web-contact-name" name="name" type="text" maxlength="100" autocomplete="name" required placeholder="Tu nombre">
-          <label for="web-contact-phone">Teléfono o WhatsApp <span aria-hidden="true">*</span></label>
-          <input id="web-contact-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" required placeholder="Tu número de contacto">
-          <label for="web-contact-message">Consulta <span aria-hidden="true">*</span></label>
-          <textarea id="web-contact-message" name="message" rows="4" maxlength="2000" required placeholder="Escribí tu consulta..."></textarea>
-          <label class="web-contact-consent"><input name="consent" type="checkbox" required><span>Acepto que Te Quiero guarde estos datos para responder mi consulta.</span></label>
-          <button class="button button-primary" type="submit">Enviar consulta <span aria-hidden="true">↗</span></button>
-          <p class="form-status web-contact-status" role="status" aria-live="polite"></p>
-        </form>
-      </section>
       <section class="faq-chat" aria-label="Asistente de preguntas frecuentes" hidden>
         <div class="faq-chat-header">
           <div><p class="faq-chat-kicker">Te Quiero responde</p><h2>¿En qué podemos ayudarte?</h2></div>
@@ -68,14 +67,13 @@ document.addEventListener('DOMContentLoaded',()=>{
         <div class="faq-answer" aria-live="polite" hidden></div>
         <a class="faq-contact-link" href="contacto.html">¿Necesitás algo más? Contactanos →</a>
       </section>
-      <a class="telegram-float" href="${telegramUrl}" target="_blank" rel="noopener" aria-label="Consultar por Telegram">
+      <a class="telegram-float" href="${telegramContactUrl}" aria-label="Consultar por Telegram">
         <span class="telegram-mark" aria-hidden="true">➤</span><span class="telegram-label">Consultar por Telegram</span>
       </a>
       <button class="faq-chat-toggle" type="button" aria-expanded="false" aria-controls="faq-chat" aria-label="Abrir preguntas frecuentes">
         <span class="faq-chat-icon" aria-hidden="true">?</span><span class="faq-chat-toggle-label">Ayuda</span>
       </button>`;
     const chat=widgets.querySelector('.faq-chat');
-    const webContact=widgets.querySelector('.web-contact');
     chat.id='faq-chat';
     const toggle=widgets.querySelector('.faq-chat-toggle');
     const close=widgets.querySelector('.faq-chat-close');
@@ -83,31 +81,14 @@ document.addEventListener('DOMContentLoaded',()=>{
     const answer=widgets.querySelector('.faq-answer');
     const contactLink=widgets.querySelector('.faq-contact-link');
     const telegramButton=widgets.querySelector('.telegram-float');
-    const webContactForm=widgets.querySelector('.web-contact-form');
-    const webContactStatus=widgets.querySelector('.web-contact-status');
-    const webContactClose=widgets.querySelector('.web-contact-close');
     const setOpen=open=>{chat.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)list.querySelector('button')?.focus();else toggle.focus();};
-    const setWebContactOpen=open=>{webContact.hidden=!open;if(open)webContactForm.querySelector('textarea')?.focus();else telegramButton.focus();};
     const showQuestion=item=>{list.hidden=true;answer.hidden=false;answer.innerHTML=`<p class="faq-answer-question">${item.question}</p><p>${item.answer}</p><button class="faq-back" type="button">← Ver todas las preguntas</button>`;answer.querySelector('.faq-back').addEventListener('click',()=>{answer.hidden=true;list.hidden=false;list.querySelector('button')?.focus();});};
     faqItems.forEach(item=>{const button=document.createElement('button');button.type='button';button.className='faq-question';button.textContent=item.question;button.addEventListener('click',()=>showQuestion(item));list.append(button);});
     toggle.addEventListener('click',()=>setOpen(chat.hidden));close.addEventListener('click',()=>setOpen(false));
-    telegramButton.addEventListener('click',event=>{event.preventDefault();setWebContactOpen(true);});
-    webContactClose.addEventListener('click',()=>setWebContactOpen(false));
-    webContactForm.addEventListener('submit',async event=>{
-      event.preventDefault();
-      if(!webContactForm.checkValidity()){webContactForm.reportValidity();return;}
-      const data=new FormData(webContactForm);
-      webContactStatus.textContent='Enviando tu consulta...';
-      try{
-        const response=await fetch(webContactUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:data.get('name'),phone:data.get('phone'),message:data.get('message'),channel:'telegram',consent:data.get('consent')==='on'})});
-        if(!response.ok)throw new Error('No se pudo enviar');
-        webContactForm.reset();
-        webContactStatus.textContent='¡Listo! Recibimos tu consulta y te responderemos a la brevedad.';
-      }catch(error){webContactStatus.textContent='No pudimos enviar la consulta. Probá nuevamente en un momento.';}
-    });
     contactLink.addEventListener('click',()=>setOpen(false));
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!chat.hidden)setOpen(false);});
     document.body.append(widgets);
   };
+  initWebContactForm();
   initSupportWidgets();
 });
