@@ -26,11 +26,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(form){const params=new URLSearchParams(window.location.search);const product=params.get('producto');const message=form.querySelector('#message');if(product&&message)message.value=`Hola, quisiera consultar por: ${product}.\n\n`;
     form.addEventListener('submit',e=>{e.preventDefault();const status=document.querySelector('#form-status');if(!form.checkValidity()){form.reportValidity();return;}const data=new FormData(form);const subject=`Consulta desde Te Quiero${product?` · ${product}`:''}`;const body=`Nombre: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`;window.location.href=`mailto:tequierounic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;if(status)status.textContent='Abrimos tu aplicación de correo para que revises el mensaje antes de enviarlo.';});}
 
-  const whatsappNumber='5491172518193';
+  const telegramUrl='https://t.me/Tequierounic';
   const faqItems=[
     {question:'¿Qué productos hacen?',answer:'Creamos productos textiles hechos a mano, como neceseres, almohadones materos, bolsos, delantales y otros accesorios para disfrutar y regalar.'},
     {question:'¿Puedo pedir un diseño personalizado?',answer:'Sí. Contanos qué tenés en mente, qué colores preferís y para cuándo lo necesitás. Te respondemos con las opciones disponibles.'},
-    {question:'¿Cómo consulto por un producto?',answer:'Podés escribirnos desde la sección Contacto o tocar el botón de WhatsApp. Te ayudamos a elegir el producto y confirmamos disponibilidad.'},
+    {question:'¿Cómo consulto por un producto?',answer:'Podés escribirnos desde la sección Contacto o tocar el botón de Telegram. Te ayudamos a elegir el producto y confirmamos disponibilidad.'},
     {question:'¿Hacen envíos?',answer:'Coordinamos la entrega o el envío según la zona. Escribinos con tu localidad para indicarte la alternativa disponible.'},
     {question:'¿Dónde están?',answer:'Te Quiero está en Villa Adelina, San Isidro, Buenos Aires. La atención se coordina previamente por mensaje.'}
   ];
@@ -49,8 +49,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         <div class="faq-answer" aria-live="polite" hidden></div>
         <a class="faq-contact-link" href="contacto.html">¿Necesitás algo más? Contactanos →</a>
       </section>
-      <a class="whatsapp-float" href="https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hola Te Quiero, quisiera hacer una consulta.') }" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
-        <span class="whatsapp-mark" aria-hidden="true">✆</span><span class="whatsapp-label">WhatsApp</span>
+      <a class="telegram-float" href="${telegramUrl}" target="_blank" rel="noopener" aria-label="Escribir por Telegram">
+        <span class="telegram-mark" aria-hidden="true">➤</span><span class="telegram-label">Telegram</span>
       </a>
       <button class="faq-chat-toggle" type="button" aria-expanded="false" aria-controls="faq-chat" aria-label="Abrir preguntas frecuentes">
         <span class="faq-chat-icon" aria-hidden="true">?</span><span class="faq-chat-toggle-label">Ayuda</span>
