@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(form){const params=new URLSearchParams(window.location.search);const product=params.get('producto');const message=form.querySelector('#message');if(product&&message)message.value=`Hola, quisiera consultar por: ${product}.\n\n`;
     form.addEventListener('submit',e=>{e.preventDefault();const status=document.querySelector('#form-status');if(!form.checkValidity()){form.reportValidity();return;}const data=new FormData(form);const subject=`Consulta desde Te Quiero${product?` · ${product}`:''}`;const body=`Nombre: ${data.get('name')}\nEmail: ${data.get('email')}\n\n${data.get('message')}`;window.location.href=`mailto:tequierounic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;if(status)status.textContent='Abrimos tu aplicación de correo para que revises el mensaje antes de enviarlo.';});}
 
-  const telegramUrl='https://t.me/TeQuieroUnicBot';
+  const telegramUrl='https://t.me/Tequierounic';
   const faqItems=[
     {question:'¿Qué productos hacen?',answer:'Creamos productos textiles hechos a mano, como neceseres, almohadones materos, bolsos, delantales y otros accesorios para disfrutar y regalar.'},
     {question:'¿Puedo pedir un diseño personalizado?',answer:'Sí. Contanos qué tenés en mente, qué colores preferís y para cuándo lo necesitás. Te respondemos con las opciones disponibles.'},
@@ -49,8 +49,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         <div class="faq-answer" aria-live="polite" hidden></div>
         <a class="faq-contact-link" href="contacto.html">¿Necesitás algo más? Contactanos →</a>
       </section>
-      <a class="telegram-float" href="${telegramUrl}" target="_blank" rel="noopener" aria-label="Escribir por Telegram">
-        <span class="telegram-mark" aria-hidden="true">➤</span><span class="telegram-label">Telegram</span>
+      <a class="telegram-float" href="${telegramUrl}" target="_blank" rel="noopener" aria-label="Escribirle a Te Quiero por Telegram">
+        <span class="telegram-mark" aria-hidden="true">➤</span><span class="telegram-label">Hablar por Telegram</span>
       </a>
       <button class="faq-chat-toggle" type="button" aria-expanded="false" aria-controls="faq-chat" aria-label="Abrir preguntas frecuentes">
         <span class="faq-chat-icon" aria-hidden="true">?</span><span class="faq-chat-toggle-label">Ayuda</span>
