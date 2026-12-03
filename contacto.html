@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <script src="script.js?v=20261203contact-page" defer></script>
+  <script src="script.js?v=20261203email" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenido">Ir al contenido</a>
@@ -46,11 +46,14 @@
             <input id="name" name="name" type="text" autocomplete="name" required>
             <label for="email">Email <span aria-hidden="true">*</span></label>
             <input id="email" name="email" type="email" autocomplete="email" required>
+            <label for="email-phone">Teléfono o WhatsApp <span aria-hidden="true">*</span></label>
+            <input id="email-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" required placeholder="Tu número de contacto">
             <label for="message">Mensaje <span aria-hidden="true">*</span></label>
             <textarea id="message" name="message" rows="5" required placeholder="Quisiera consultar por..."></textarea>
+            <label class="web-contact-consent"><input name="consent" type="checkbox" required><span>Acepto que Te Quiero guarde estos datos para responder mi consulta.</span></label>
             <button class="button button-primary" type="submit">Preparar email <span aria-hidden="true">↗</span></button>
             <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
-            <p class="form-hint">Se abrirá tu aplicación de correo con el mensaje listo para revisar.</p>
+            <p class="form-hint">La consulta se enviará directamente a tequierounic@gmail.com.</p>
           </form>
         </div>
 
