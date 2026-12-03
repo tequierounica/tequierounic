@@ -65,6 +65,27 @@ async function supabaseMarkContact(id, field, value, env) {
   if (!response.ok) console.error('Supabase status update failed', response.status);
 }
 
+async function sendContactEmail({ name, phone, email, text }, env) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: env.RESEND_FROM_EMAIL,
+      to: ['tequierounic@gmail.com'],
+      reply_to: email,
+      subject: `Nueva consulta de ${name} desde Te Quiero Unic`,
+      text: `Nombre: ${name}\nTeléfono: ${phone}\nEmail: ${email}\n\nConsulta:\n${text}`
+    })
+  });
+  if (!response.ok) {
+    console.error('Email delivery failed', response.status);
+    throw new Error('Email delivery failed');
+  }
+}
+
 async function sendMenu(chatId, env, messageId) {
   const payload = {
     chat_id: chatId,
@@ -148,6 +169,9 @@ async function handleWebsiteContact(request, env) {
   if (!consent) {
     return new Response(JSON.stringify({ ok: false, error: 'Consent is required' }), { status: 400, headers });
   }
+  if (channel === 'email' && (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Email delivery is not configured' }), { status: 500, headers });
+  }
 
   const id = crypto.randomUUID();
   try {
@@ -162,12 +186,16 @@ async function handleWebsiteContact(request, env) {
       source: 'website'
     }, env);
 
-    const contactLine = email ? `\nEmail: ${email}` : '';
-    await telegram('sendMessage', {
-      chat_id: env.TELEGRAM_OWNER_CHAT_ID,
-      text: `🌐 Nueva consulta desde la página web\n\nCanal elegido: ${channel}\nNombre: ${name}\nTeléfono: ${phone}${contactLine}\n\nMensaje:\n${text}`
-    }, env);
-    await supabaseMarkContact(id, 'telegram_sent_at', new Date().toISOString(), env);
+    if (channel === 'email') {
+      await sendContactEmail({ name, phone, email, text }, env);
+      await supabaseMarkContact(id, 'email_sent_at', new Date().toISOString(), env);
+    } else {
+      await telegram('sendMessage', {
+        chat_id: env.TELEGRAM_OWNER_CHAT_ID,
+        text: `🌐 Nueva consulta desde la página web\n\nCanal elegido: ${channel}\nNombre: ${name}\nTeléfono: ${phone}\n\nMensaje:\n${text}`
+      }, env);
+      await supabaseMarkContact(id, 'telegram_sent_at', new Date().toISOString(), env);
+    }
     return new Response(JSON.stringify({ ok: true, stored: true }), { headers });
   } catch (error) {
     console.error('Website contact failed', error);
