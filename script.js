@@ -47,10 +47,13 @@ document.addEventListener('DOMContentLoaded',()=>{
         </div>
         <p class="faq-chat-intro">Escribí tu consulta y la recibiremos directamente en nuestro Telegram.</p>
         <form class="web-contact-form">
-          <label for="web-contact-name">Nombre</label>
-          <input id="web-contact-name" name="name" type="text" maxlength="80" placeholder="Tu nombre">
+          <label for="web-contact-name">Nombre <span aria-hidden="true">*</span></label>
+          <input id="web-contact-name" name="name" type="text" maxlength="100" autocomplete="name" required placeholder="Tu nombre">
+          <label for="web-contact-phone">Teléfono o WhatsApp <span aria-hidden="true">*</span></label>
+          <input id="web-contact-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" required placeholder="Tu número de contacto">
           <label for="web-contact-message">Consulta <span aria-hidden="true">*</span></label>
           <textarea id="web-contact-message" name="message" rows="4" maxlength="2000" required placeholder="Escribí tu consulta..."></textarea>
+          <label class="web-contact-consent"><input name="consent" type="checkbox" required><span>Acepto que Te Quiero guarde estos datos para responder mi consulta.</span></label>
           <button class="button button-primary" type="submit">Enviar consulta <span aria-hidden="true">↗</span></button>
           <p class="form-status web-contact-status" role="status" aria-live="polite"></p>
         </form>
@@ -96,7 +99,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       const data=new FormData(webContactForm);
       webContactStatus.textContent='Enviando tu consulta...';
       try{
-        const response=await fetch(webContactUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:data.get('name'),message:data.get('message')})});
+        const response=await fetch(webContactUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:data.get('name'),phone:data.get('phone'),message:data.get('message'),channel:'telegram',consent:data.get('consent')==='on'})});
         if(!response.ok)throw new Error('No se pudo enviar');
         webContactForm.reset();
         webContactStatus.textContent='¡Listo! Recibimos tu consulta y te responderemos a la brevedad.';
