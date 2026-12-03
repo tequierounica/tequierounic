@@ -1,3 +1,6 @@
 name = "tequierounic-telegram"
 main = "telegram-worker.js"
 compatibility_date = "2026-12-02"
+
+[secrets]
+required = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_OWNER_CHAT_ID", "SUPABASE_URL", "SUPABASE_SECRET_KEY"]

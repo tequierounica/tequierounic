@@ -31,6 +31,40 @@ async function telegram(method, body, env) {
   return result.result;
 }
 
+async function supabaseInsertContact(record, env) {
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/contact_requests`, {
+    method: 'POST',
+    headers: {
+      apikey: env.SUPABASE_SECRET_KEY,
+      authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+      'content-type': 'application/json',
+      Prefer: 'return=minimal'
+    },
+    body: JSON.stringify(record)
+  });
+  if (!response.ok) {
+    console.error('Supabase insert failed', response.status);
+    throw new Error('Supabase insert failed');
+  }
+}
+
+async function supabaseMarkContact(id, field, value, env) {
+  const response = await fetch(
+    `${env.SUPABASE_URL}/rest/v1/contact_requests?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        apikey: env.SUPABASE_SECRET_KEY,
+        authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+        'content-type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({ [field]: value })
+    }
+  );
+  if (!response.ok) console.error('Supabase status update failed', response.status);
+}
+
 async function sendMenu(chatId, env, messageId) {
   const payload = {
     chat_id: chatId,
@@ -81,19 +115,64 @@ async function handleWebsiteContact(request, env) {
   };
   if (request.method === 'OPTIONS') return new Response(null, { headers });
   if (request.method !== 'POST') return new Response(JSON.stringify({ ok: false, error: 'Method not allowed' }), { status: 405, headers });
-  if (origin && !websiteOrigins.has(origin)) return new Response(JSON.stringify({ ok: false, error: 'Origin not allowed' }), { status: 403, headers });
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_OWNER_CHAT_ID) {
-    return new Response(JSON.stringify({ ok: false, error: 'Contact destination is not configured' }), { status: 500, headers });
+  if (!origin || !websiteOrigins.has(origin)) return new Response(JSON.stringify({ ok: false, error: 'Origin not allowed' }), { status: 403, headers });
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_OWNER_CHAT_ID || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+    return new Response(JSON.stringify({ ok: false, error: 'Contact storage is not configured' }), { status: 500, headers });
   }
-  const data = await request.json();
-  const name = String(data.name || 'Sin nombre').trim().slice(0, 80);
+  let data;
+  try {
+    data = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ ok: false, error: 'Invalid request' }), { status: 400, headers });
+  }
+
+  const name = String(data.name || '').trim().slice(0, 100);
+  const phone = String(data.phone || '').trim().slice(0, 40);
+  const email = String(data.email || '').trim().toLowerCase().slice(0, 254);
   const text = String(data.message || '').trim().slice(0, 2000);
-  if (!text) return new Response(JSON.stringify({ ok: false, error: 'Message is required' }), { status: 400, headers });
-  await telegram('sendMessage', {
-    chat_id: env.TELEGRAM_OWNER_CHAT_ID,
-    text: `🌐 Nueva consulta desde la página web\n\nNombre: ${name}\n\nMensaje:\n${text}`
-  }, env);
-  return new Response(JSON.stringify({ ok: true }), { headers });
+  const channel = String(data.channel || '').trim().toLowerCase();
+  const consent = data.consent === true;
+
+  if (name.length < 2 || phone.length < 7 || text.length < 1) {
+    return new Response(JSON.stringify({ ok: false, error: 'Name, phone and message are required' }), { status: 400, headers });
+  }
+  if (!/^[0-9+() .-]{7,40}$/.test(phone)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Invalid phone' }), { status: 400, headers });
+  }
+  if (!['email', 'telegram'].includes(channel)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Invalid channel' }), { status: 400, headers });
+  }
+  if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return new Response(JSON.stringify({ ok: false, error: 'A valid email is required' }), { status: 400, headers });
+  }
+  if (!consent) {
+    return new Response(JSON.stringify({ ok: false, error: 'Consent is required' }), { status: 400, headers });
+  }
+
+  const id = crypto.randomUUID();
+  try {
+    await supabaseInsertContact({
+      id,
+      name,
+      phone,
+      email: email || null,
+      message: text,
+      channel,
+      consent_at: new Date().toISOString(),
+      source: 'website'
+    }, env);
+
+    const contactLine = email ? `\nEmail: ${email}` : '';
+    await telegram('sendMessage', {
+      chat_id: env.TELEGRAM_OWNER_CHAT_ID,
+      text: `🌐 Nueva consulta desde la página web\n\nCanal elegido: ${channel}\nNombre: ${name}\nTeléfono: ${phone}${contactLine}\n\nMensaje:\n${text}`
+    }, env);
+    await supabaseMarkContact(id, 'telegram_sent_at', new Date().toISOString(), env);
+    return new Response(JSON.stringify({ ok: true, stored: true }), { headers });
+  } catch (error) {
+    console.error('Website contact failed', error);
+    return new Response(JSON.stringify({ ok: false, error: 'Could not store contact' }), { status: 500, headers });
+  }
 }
 
 async function handleMessage(message, env) {
