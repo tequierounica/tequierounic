@@ -4,6 +4,17 @@ El bot usa la API oficial de Telegram y no guarda el token dentro del código.
 
 La versión permanente usa `netlify/functions/telegram-bot.mjs` y un webhook de Telegram. Así no depende de una ventana de PowerShell abierta.
 
+## Alternativa gratuita: Cloudflare Workers
+
+Si Netlify no permite desplegar por límites de cuenta, usá `cloudflare/telegram-worker.js` en Cloudflare Workers. El plan gratuito tiene un límite de 100.000 solicitudes diarias y sirve para mantener este webhook activo sin una computadora encendida.
+
+1. En Cloudflare, creá un Worker desde el repositorio `tequierounica/tequierounic` y configurá como directorio raíz `cloudflare`.
+2. Cloudflare leerá `cloudflare/wrangler.toml`. En **Settings → Variables and Secrets**, agregá como secretos `TELEGRAM_BOT_TOKEN` y `TELEGRAM_WEBHOOK_SECRET`.
+3. Publicá el Worker y copiá su URL `https://...workers.dev`.
+4. Configurá `TELEGRAM_WORKER_URL` con esa URL y ejecutá una sola vez `telegram-webhook-setup-cloudflare.mjs`.
+
+El botón de la web ya apunta a `@TeQuieroUnicBot`, por lo que no necesita otro cambio.
+
 ## Probarlo en Windows
 
 1. Instalar Node.js 18 o superior desde https://nodejs.org/.
