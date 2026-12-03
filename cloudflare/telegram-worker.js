@@ -44,7 +44,7 @@ async function sendMenu(chatId, env, messageId) {
 async function sendHumanPrompt(chatId, env, messageId) {
   const payload = {
     chat_id: chatId,
-    text: 'Hola, soy María, la asistente virtual de Te Quiero Unic 🌿\n\nDejá acá tu consulta y, a la brevedad, nos pondremos en contacto con vos.',
+    text: 'Hola, soy María, la asistente virtual de Te Quiero Unic 🌿\n\nDejá acá tu consulta y la recibiré en el Telegram de Te Quiero Unic para responderte a la brevedad.',
     reply_markup: {
       inline_keyboard: [
         [{ text: 'Escribir a Te Quiero Unic', url: humanContactUrl }],
@@ -57,14 +57,37 @@ async function sendHumanPrompt(chatId, env, messageId) {
     : telegram('sendMessage', payload, env);
 }
 
+async function notifyOwner(message, env) {
+  if (!env.TELEGRAM_OWNER_CHAT_ID) return false;
+  const from = message.from || {};
+  const name = [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+  const username = from.username ? `@${from.username}` : 'sin usuario público';
+  const text = message.text?.trim() || '(mensaje sin texto)';
+  await telegram('sendMessage', {
+    chat_id: env.TELEGRAM_OWNER_CHAT_ID,
+    text: `💬 Nueva consulta desde Te Quiero Unic\n\nNombre: ${name}\nUsuario: ${username}\n\nMensaje:\n${text}`
+  }, env);
+  return true;
+}
+
 async function handleMessage(message, env) {
   const text = message.text?.trim();
   if (!text) return;
+  if (/^\/start(?:@\w+)?$/i.test(text)) {
+    await sendMenu(message.chat.id, env);
+    return;
+  }
   if (/contact(ar|o)|persona|asesor|consulta/i.test(text)) {
     await sendHumanPrompt(message.chat.id, env);
     return;
   }
-  await sendMenu(message.chat.id, env);
+  const notified = await notifyOwner(message, env);
+  await telegram('sendMessage', {
+    chat_id: message.chat.id,
+    text: notified
+      ? '¡Gracias! Recibimos tu consulta y María se pondrá en contacto con vos a la brevedad. 🌿'
+      : 'Recibimos tu consulta. Estamos terminando de configurar la atención personalizada; por favor intentá nuevamente en unos minutos.'
+  }, env);
 }
 
 async function handleCallback(callback, env) {
