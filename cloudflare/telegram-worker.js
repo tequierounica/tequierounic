@@ -1,0 +1,119 @@
+const humanContactUrl = 'https://t.me/Tequierounic';
+
+const menuKeyboard = {
+  inline_keyboard: [
+    [{ text: 'Ver productos', callback_data: 'products' }],
+    [{ text: 'Consultar disponibilidad', callback_data: 'availability' }],
+    [{ text: 'Pedidos personalizados', callback_data: 'custom' }],
+    [{ text: 'Envíos y entregas', callback_data: 'shipping' }],
+    [{ text: 'Dónde estamos', callback_data: 'location' }],
+    [{ text: 'Hablar con una persona', callback_data: 'human' }]
+  ]
+};
+
+const answers = {
+  products: 'Hacemos productos textiles hechos a mano: neceseres, bolsos, almohadones materos, pantuflas y otros accesorios para disfrutar y regalar.',
+  availability: 'Para consultar disponibilidad, escribinos el nombre del producto que te interesa. También podés enviarnos una foto o contarnos qué estás buscando.',
+  custom: 'Sí, hacemos pedidos personalizados. Contanos qué producto imaginás, qué colores o telas preferís y para cuándo lo necesitás.',
+  shipping: 'Coordinamos la entrega o el envío según la localidad. Escribinos desde qué zona nos contactás y te indicamos la alternativa disponible.',
+  location: 'Estamos en Villa Adelina, San Isidro, Buenos Aires. La atención se coordina previamente por mensaje.'
+};
+
+async function telegram(method, body, env) {
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!result.ok) throw new Error(`${method}: ${result.description}`);
+  return result.result;
+}
+
+async function sendMenu(chatId, env, messageId) {
+  const payload = {
+    chat_id: chatId,
+    text: '¡Hola! Somos Te Quiero Unic 🌿\n\n¿En qué podemos ayudarte?',
+    reply_markup: menuKeyboard
+  };
+  return messageId
+    ? telegram('editMessageText', { ...payload, message_id: messageId }, env)
+    : telegram('sendMessage', payload, env);
+}
+
+async function sendHumanPrompt(chatId, env, messageId) {
+  const payload = {
+    chat_id: chatId,
+    text: 'Hola, soy María, la asistente virtual de Te Quiero Unic 🌿\n\nDejá acá tu consulta y, a la brevedad, nos pondremos en contacto con vos.',
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: 'Escribir a Te Quiero Unic', url: humanContactUrl }],
+        [{ text: 'Volver al menú', callback_data: 'menu' }]
+      ]
+    }
+  };
+  return messageId
+    ? telegram('editMessageText', { ...payload, message_id: messageId }, env)
+    : telegram('sendMessage', payload, env);
+}
+
+async function handleMessage(message, env) {
+  const text = message.text?.trim();
+  if (!text) return;
+  if (/contact(ar|o)|persona|asesor|consulta/i.test(text)) {
+    await sendHumanPrompt(message.chat.id, env);
+    return;
+  }
+  await sendMenu(message.chat.id, env);
+}
+
+async function handleCallback(callback, env) {
+  await telegram('answerCallbackQuery', { callback_query_id: callback.id }, env);
+  const chatId = callback.message.chat.id;
+  const messageId = callback.message.message_id;
+
+  if (callback.data === 'menu') {
+    await sendMenu(chatId, env, messageId);
+    return;
+  }
+  if (callback.data === 'human') {
+    await sendHumanPrompt(chatId, env, messageId);
+    return;
+  }
+  if (!answers[callback.data]) return;
+
+  await telegram('editMessageText', {
+    chat_id: chatId,
+    message_id: messageId,
+    text: `${answers[callback.data]}\n\n¿Querés consultar otra cosa?`,
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: 'Volver al menú', callback_data: 'menu' }],
+        [{ text: 'Hablar con una persona', callback_data: 'human' }]
+      ]
+    }
+  }, env);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'GET') return new Response('Te Quiero Unic Telegram Worker online');
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
+      return new Response('Worker secrets are not configured', { status: 500 });
+    }
+    if (request.headers.get('x-telegram-bot-api-secret-token') !== env.TELEGRAM_WEBHOOK_SECRET) {
+      return new Response('Unauthorized', { status: 401 });
+    }
+
+    try {
+      const update = await request.json();
+      if (update.message) await handleMessage(update.message, env);
+      if (update.callback_query) await handleCallback(update.callback_query, env);
+      return new Response('ok');
+    } catch (error) {
+      console.error(error);
+      return new Response('Bot error', { status: 500 });
+    }
+  }
+};
